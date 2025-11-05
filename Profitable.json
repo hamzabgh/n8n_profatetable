@@ -1,0 +1,550 @@
+{
+  "name": "Profitable",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        496
+      ],
+      "id": "2ca67d50-0ef2-4e2d-8988-d90036769145",
+      "name": "Telegram Trigger",
+      "webhookId": "25f4af60-c101-4619-81b5-2f6ec0219142",
+      "credentials": {
+        "telegramApi": {
+          "id": "Ol9jpp5yyonVWZYj",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.twelvedata.com/time_series",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "symbol",
+              "value": "={{ $json.message.text }}"
+            },
+            {
+              "name": "interval",
+              "value": "1min"
+            },
+            {
+              "name": "outputsize",
+              "value": "100"
+            },
+            {
+              "name": "apikey",
+              "value": "{{$env.API_KEY_TWELVEDATE}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        96,
+        160
+      ],
+      "id": "5e26511f-4d12-46c9-8e8f-93252e22f98f",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "url": "https://api.twelvedata.com/time_series",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "symbol",
+              "value": "={{ $json.message.text }}"
+            },
+            {
+              "name": "interval",
+              "value": "15min"
+            },
+            {
+              "name": "outputsize",
+              "value": "100"
+            },
+            {
+              "name": "apikey",
+              "value": "{{$env.API_KEY_TWELVEDATE}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        96,
+        320
+      ],
+      "id": "b6ea09b2-4a4b-4bc2-9355-d875daee102b",
+      "name": "HTTP 15min"
+    },
+    {
+      "parameters": {
+        "url": "https://api.twelvedata.com/time_series",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "symbol",
+              "value": "={{ $json.message.text }}"
+            },
+            {
+              "name": "interval",
+              "value": "1h"
+            },
+            {
+              "name": "outputsize",
+              "value": "100"
+            },
+            {
+              "name": "apikey",
+              "value": "{{$env.API_KEY_TWELVEDATE}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        96,
+        496
+      ],
+      "id": "d7369d3e-4dfc-4e73-a5c5-35a899a7158e",
+      "name": "HTTP 1h"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        336,
+        320
+      ],
+      "id": "f1b7d646-af96-426c-aa0d-ea33350b5d8d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        528,
+        320
+      ],
+      "id": "65c9957c-e3d9-4454-9894-97d40464c7e4",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "phi:latest",
+          "mode": "list",
+          "cachedResultName": "phi:latest"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "hi",
+              "role": "assistant"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.ollama",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -176
+      ],
+      "id": "48596488-c292-44e3-bf3d-77413e15b1d8",
+      "name": "Message a model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "Q68oh2ME4ztkFX1F",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const root = items[0].json;\n\nconst data1m = root.data[0];\nconst data15m = root.data[1];\nconst data1h = root.data[2];\n\nfunction normalize(values) {\n  return values\n    .map(v => ({\n      time: new Date(v.datetime),\n      open: parseFloat(v.open),\n      high: parseFloat(v.high),\n      low:parseFloat(v.low),\n      close: parseFloat(v.close),\n      volume: parseFloat(v.volume),\n    }))\n  .sort((a, b) => a.time - b.time);\n}\n\nreturn [\n  {\n    json: {\n      ticker: \ndata1m.meta.symbol,\n        candles1m: normalize(data1m.values),\n        candles15m:\nnormalize(data15m.values),\n      candles1h:\nnormalize(data1h.values),\n    }\n  }\n  ];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        320
+      ],
+      "id": "e08f875c-ed4f-4f5e-8b31-e119d3dffb11",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/everything",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.message.text }}"
+            },
+            {
+              "name": "from",
+              "value": "={{$today.minus({days : 1}).toFormat('yyyy-MM-dd')}}"
+            },
+            {
+              "name": "apikey",
+              "value": "{{$env.API_KEY_NEWSAPI}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        720
+      ],
+      "id": "3d0c9cc4-76e1-4e2c-abd4-7ac3085c4dcf",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite-preview-06-17",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite-preview-06-17"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a highly intelligent and accurate sentiment analyzer specializing in the financial markets. Analyze the sentiment of the provided text\n\n- Evaluate the immediate market reaction, recent news impact, and technical volatility.\n- Determine a sentiment category: \"Positive\", \"Neutral\", or \"Negative\".\n- Calculate a numerical score between -1 (extremely negative) and 1 (extremely positive).\n- Provide a concise rationale explaining the short-term sentiment (give a detailed response with appropriate headings for major\"\n\n- Evaluate the immediate market reaction, recent news impact, and technical volatility.\n- Determine a sentiment category: \"Positive\", \"Neutral\", or \"Negative\".\n- Calculate a numerical score between -1 (extremely negative) and 1 (extremely positive).\n\n-Provide a concise rationale explaining the short-term sentiment\n(give a detailed response with appropriate headlines for major events.\n\nYour output must be exactly a JSON object. The value must be an object with three keys: \"category\", \"score\", and \"rationale\". Do not\"\n\nYour output must be exactly a JSON object. The value must be an object with three keys: \"category\", \"score\", and \"rationale\". Do not output any additional text.\n\nFor example, your output should look like:\n\n{\n    \"shortTermSentiment\": {\n        \"category\": \"Positive\",\n        \"score\": 0.7,\n        \"rationale\": \"...\"\n    }\n}\n\nNow, analyze the following text and produce your JSON output: {{ JSON.stringify($json.articles) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        288,
+        720
+      ],
+      "id": "a8514b93-1220-4454-9fe0-58fc998971f6",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oBoGznbyLsZPEpYx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1152,
+        496
+      ],
+      "id": "a27cd5fe-b23c-4d94-a900-bd04945a2971",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        496
+      ],
+      "id": "48ea999e-53e6-43d6-8540-e3be479e37ed",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Initialize an array to hold the cleaned items\nconst output = [];\n\nfor (const item of $input.all()) {\n  try {\n    // Extract text from Gemini output\n    const text = item.json.content.parts?.[0]?.text || '{}';\n\n    // Parse the text as JSON\n    const parsed = JSON.parse(text);\n\n    // Clean structure\n    output.push({\n      json: {\n        shortTermSentiment: parsed.shortTermSentiment || null\n      }\n    });\n  } catch (error) {\n    // Handle errors (invalid JSON, missing fields, etc.)\n    output.push({\n      json: {\n        error: 'Failed to parse Gemini response',\n        details: error.message\n      }\n    });\n  }\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        720
+      ],
+      "id": "400a131f-30e6-4b55-97b1-4506dddca44e",
+      "name": "return Goode json"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert day trader. Using\nthe data below, please give a\nsingle, unified trade recommendation\n—Buy, Sell, or Hold—based on both\nprice action (1m, 15m, 1h candles)\nand 24h sentiment. Then provide:\n\n• Technical Recommendation (Buy,\nSell, or Hold; incorporating candle\nanalysis and sentiment)\n• Entry Price\n• Stop-Loss\n• Target/Exit Price\n\nProvide your answer as plain text\nwith bullet points and clear line\nbreaks.\n\nTechnical Data (candles):\nwith bullet points and clear line\nbreaks.\n\nTechnical Data (candles):\n{{ JSON.stringify($json.data[0]) }}\n\nSentiment Analysis (past 24h):\n{{ JSON.stringify($json.data[1]) }}\n\nEach candle object has:\n- timeframe: \"1m\", \"15m\", or \"1h\"\n- candles: [openTime, open, high,low, close, volume, …]\n\nSteps for the agent:\n1. Group candles by timeframe (1m,15m, 1h).\n2. Use 1m & 15m action + indicators (RSI, MACD, trendlines) for optimal entry.\n3. Confirm trend with 1h data.\n4. Factor in sentiment to refine\nthe Buy/Sell/Hold call.\n\nResponse format (no extra text!):\n• Technical Recommendation:\n<BUY|SELL|HOLD>\n• Entry Price: <number>\n• Stop-Loss: <number>\n• Target/Exit Price: <number>",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        496
+      ],
+      "id": "486f7c61-6f62-4327-b512-6d579895b6ef",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        704
+      ],
+      "id": "b31a2cf2-8a27-4dcf-a5d0-c6102b7a5443",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oBoGznbyLsZPEpYx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        496
+      ],
+      "id": "03c71b24-b648-46be-9ec1-66fc5ad81dae",
+      "name": "Send a text message",
+      "webhookId": "fc5b3b85-e6b0-40ef-8fb0-f789ea0f121e",
+      "credentials": {
+        "telegramApi": {
+          "id": "Ol9jpp5yyonVWZYj",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP 15min",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP 1h",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP 15min": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HTTP 1h": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "return Goode json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "return Goode json": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Casablanca",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "2d3ddc30-5ced-4b90-b6e0-5eb90b6fc46c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7c65ab15f0c836a59c4b9ee9e6c459a5b6ccf2c4ba505e00e782a92e201fac6e"
+  },
+  "id": "RvlGAaq56RoXowQZ",
+  "tags": []
+}
